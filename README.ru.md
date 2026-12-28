@@ -51,7 +51,11 @@ AFKAccept — это внешний экранный кликер: он **не �
 - По желанию: `tesseract` (`brew install tesseract tesseract-lang`) для проверки текста кнопки.
 - Выдайте Terminal/Python разрешения **Screen Recording** и **Accessibility** в *System Settings → Privacy & Security*.
 
-## Быстрый старт
+## Скачать готовую сборку
+
+Скачай готовый файл под свою ОС (**Windows `.exe` / portable `.zip`**, **Linux `tar.gz`**, **macOS `tar.gz`**) на странице [GitHub Releases](https://github.com/F1arLesss/AFKAccept/releases/latest) — Python ставить не нужно.
+
+## Быстрый старт (из исходников)
 
 ```bash
 git clone https://github.com/F1arLesss/AFKAccept.git

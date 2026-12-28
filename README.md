@@ -51,7 +51,11 @@ AFKAccept is purely an external screen-based clicker: it **does not touch game m
 - Optional: `tesseract` (`brew install tesseract tesseract-lang`) for OCR text verification.
 - Grant **Screen Recording** and **Accessibility** permissions to Terminal/Python in *System Settings → Privacy & Security*.
 
-## Quick Start
+## Download (Ready-to-Use)
+
+Download the latest prebuilt binary (**Windows `.exe` / portable `.zip`**, **Linux `tar.gz`**, **macOS `tar.gz`**) from [GitHub Releases](https://github.com/F1arLesss/AFKAccept/releases/latest) — no Python installation required.
+
+## Quick Start (From Source)
 
 ```bash
 git clone https://github.com/F1arLesss/AFKAccept.git

@@ -1,0 +1,138 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_id: windows-x64
+            binary_name: AFKAccept.exe
+          - os: ubuntu-latest
+            platform_id: linux-x64
+            binary_name: AFKAccept
+          - os: macos-latest
+            platform_id: macos-arm64
+            binary_name: AFKAccept
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build single-file executable
+        run: python -m PyInstaller --onefile --console --name AFKAccept --clean main.py
+
+      - name: Smoke-test executable (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\dist\AFKAccept.exe --version
+
+      - name: Smoke-test executable (POSIX)
+        if: runner.os != 'Windows'
+        run: ./dist/AFKAccept --version
+
+      - name: Package release assets (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          PLAT: ${{ matrix.platform_id }}
+        run: |
+          New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
+          New-Item -ItemType Directory -Force -Path "portable\AFKAccept" | Out-Null
+          Copy-Item "dist\AFKAccept.exe" "release-assets\AFKAccept-$env:TAG-$env:PLAT.exe"
+          Copy-Item "dist\AFKAccept.exe","config.example.json","README.md","README.ru.md","LICENSE" "portable\AFKAccept\"
+          Compress-Archive -Path "portable\AFKAccept" -DestinationPath "release-assets\AFKAccept-$env:TAG-$env:PLAT-portable.zip" -Force
+
+      - name: Package release assets (POSIX)
+        if: runner.os != 'Windows'
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          PLAT: ${{ matrix.platform_id }}
+        run: |
+          mkdir -p release-assets portable/AFKAccept
+          cp dist/AFKAccept config.example.json README.md README.ru.md LICENSE portable/AFKAccept/
+          chmod +x portable/AFKAccept/AFKAccept
+          tar -czf "release-assets/AFKAccept-${TAG}-${PLAT}.tar.gz" -C portable AFKAccept
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: assets-${{ matrix.platform_id }}
+          path: release-assets/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        run: |
+          cd dist-release
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'EOF'
+          ## AFKAccept __TAG__
+
+          ### Downloads / Скачать
+
+          | OS | File | Notes |
+          | --- | --- | --- |
+          | **Windows x64** | `AFKAccept-__TAG__-windows-x64.exe` | Standalone single-file executable (no Python needed) |
+          | **Windows x64 (Portable)** | `AFKAccept-__TAG__-windows-x64-portable.zip` | Exe + `config.example.json` + docs |
+          | **Linux x64 (X11)** | `AFKAccept-__TAG__-linux-x64.tar.gz` | Requires `xdotool`, `xprop`, and `mss`/`import`/`scrot` |
+          | **macOS (Apple Silicon)** | `AFKAccept-__TAG__-macos-arm64.tar.gz` | Requires `cliclick` and Screen Recording + Accessibility permissions |
+          | **Checksums** | `SHA256SUMS.txt` | Verify file integrity |
+
+          ### Highlights / Что внутри
+          - External, non-intrusive match auto-accept for **Counter-Strike 2** and **Dota 2** (more games coming).
+          - Built-in **28-language** OCR button verification (Windows OCR natively on Windows 10/11; optional Tesseract on Linux/macOS).
+          - Background taskbar flash peek (`HSHELL_FLASH` on Windows / X11 urgency hint on Linux): checks via OCR before accepting and returns to your previous window.
+          - Optional sound/log-only mode (no clicking) and auto-close after a match is found.
+          - Hotkeys: `F8` global pause/resume (Windows), `Q` (`Й`) stop inside the console window.
+          EOF
+          sed -i "s/__TAG__/${TAG}/g" release-notes.md
+
+      - name: Create or update GitHub Release
+        run: |
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-release/* --clobber --repo "${{ github.repository }}"
+            gh release edit "$TAG" --notes-file release-notes.md --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" dist-release/* --title "AFKAccept $TAG" --notes-file release-notes.md --repo "${{ github.repository }}"
+          fi
