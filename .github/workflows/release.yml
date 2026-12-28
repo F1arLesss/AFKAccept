@@ -47,8 +47,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          python -m PyInstaller --onedir --console --name AFKAccept --version-file packaging\windows_version_info.txt --distpath dist-onedir --workpath build-onedir --specpath build-onedir --clean main.py
-          python -m PyInstaller --onefile --console --name AFKAccept --version-file packaging\windows_version_info.txt --distpath dist-onefile --workpath build-onefile --specpath build-onefile --clean main.py
+          $verFile = (Resolve-Path "packaging\windows_version_info.txt").Path
+          python -m PyInstaller --onedir --console --name AFKAccept --version-file "$verFile" --distpath dist-onedir --workpath build-onedir --specpath build-onedir --clean main.py
+          python -m PyInstaller --onefile --console --name AFKAccept --version-file "$verFile" --distpath dist-onefile --workpath build-onefile --specpath build-onefile --clean main.py
 
       - name: Build single-file executable (POSIX)
         if: runner.os != 'Windows'
