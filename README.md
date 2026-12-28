@@ -29,9 +29,15 @@ No third-party Python packages are required on **Windows** — pure Python stand
 - Built-in settings menu (saved to `config.json`), including **sound/log-only mode (no click)** and **close program after a match is found**.
 - Hotkeys: **`F8`** — global pause/resume (Windows), **`Q`** (`Й`) — stop (inside the console window).
 
-## Safety Notice
+## Safety Notice & SmartScreen / Antivirus Warnings
 
 AFKAccept is purely an external screen-based clicker: it **does not touch game memory, processes, or files**. Still, any automation in online games is used at your own risk.
+
+**Why might Windows show a SmartScreen / antivirus warning when launching `.exe`?**
+- Prebuilt releases are **not signed with a paid Code Signing certificate** and start with no download reputation, so Windows SmartScreen may warn about an unknown publisher.
+- Single-file **PyInstaller** binaries (`--onefile`) unpack into `%TEMP%` and call standard screen-capture / mouse-input APIs (`BitBlt`, `SendInput`, `GetAsyncKeyState`), which heuristics sometimes flag as a false positive.
+- For fewer false positives, prefer the **portable `--onedir` `.zip`** archive (no self-extraction into `%TEMP%`).
+- **All source code is completely open in this repository** — you can audit every file yourself, verify release hashes via `SHA256SUMS.txt` or VirusTotal, or simply run `python main.py` directly from source (zero third-party dependencies on Windows).
 
 ## Requirements
 

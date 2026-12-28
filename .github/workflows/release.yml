@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.0.0)"
+        description: "Release tag (e.g. v1.0.1)"
         required: true
-        default: "v1.0.0"
+        default: "v1.0.1"
 
 permissions:
   contents: write
@@ -43,13 +43,23 @@ jobs:
       - name: Install PyInstaller
         run: python -m pip install --upgrade pip pyinstaller
 
-      - name: Build single-file executable
-        run: python -m PyInstaller --onefile --console --name AFKAccept --clean main.py
-
-      - name: Smoke-test executable (Windows)
+      - name: Build Windows executables (onedir portable + onefile)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: .\dist\AFKAccept.exe --version
+        run: |
+          python -m PyInstaller --onedir --console --name AFKAccept --version-file packaging\windows_version_info.txt --distpath dist-onedir --workpath build-onedir --specpath build-onedir --clean main.py
+          python -m PyInstaller --onefile --console --name AFKAccept --version-file packaging\windows_version_info.txt --distpath dist-onefile --workpath build-onefile --specpath build-onefile --clean main.py
+
+      - name: Build single-file executable (POSIX)
+        if: runner.os != 'Windows'
+        run: python -m PyInstaller --onefile --console --name AFKAccept --clean main.py
+
+      - name: Smoke-test executables (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\dist-onedir\AFKAccept\AFKAccept.exe --version
+          .\dist-onefile\AFKAccept.exe --version
 
       - name: Smoke-test executable (POSIX)
         if: runner.os != 'Windows'
@@ -63,10 +73,9 @@ jobs:
           PLAT: ${{ matrix.platform_id }}
         run: |
           New-Item -ItemType Directory -Force -Path "release-assets" | Out-Null
-          New-Item -ItemType Directory -Force -Path "portable\AFKAccept" | Out-Null
-          Copy-Item "dist\AFKAccept.exe" "release-assets\AFKAccept-$env:TAG-$env:PLAT.exe"
-          Copy-Item "dist\AFKAccept.exe","config.example.json","README.md","README.ru.md","LICENSE" "portable\AFKAccept\"
-          Compress-Archive -Path "portable\AFKAccept" -DestinationPath "release-assets\AFKAccept-$env:TAG-$env:PLAT-portable.zip" -Force
+          Copy-Item "dist-onefile\AFKAccept.exe" "release-assets\AFKAccept-$env:TAG-$env:PLAT.exe"
+          Copy-Item "config.example.json","README.md","README.ru.md","LICENSE" "dist-onedir\AFKAccept\"
+          Compress-Archive -Path "dist-onedir\AFKAccept" -DestinationPath "release-assets\AFKAccept-$env:TAG-$env:PLAT-portable.zip" -Force
 
       - name: Package release assets (POSIX)
         if: runner.os != 'Windows'
@@ -113,18 +122,19 @@ jobs:
 
           | OS | File | Notes |
           | --- | --- | --- |
-          | **Windows x64** | `AFKAccept-__TAG__-windows-x64.exe` | Standalone single-file executable (no Python needed) |
-          | **Windows x64 (Portable)** | `AFKAccept-__TAG__-windows-x64-portable.zip` | Exe + `config.example.json` + docs |
+          | **Windows x64 (Portable — Recommended)** | `AFKAccept-__TAG__-windows-x64-portable.zip` | `--onedir` build (no `%TEMP%` self-extraction, fewer antivirus false positives) + `config.example.json` + docs |
+          | **Windows x64 (Single `.exe`)** | `AFKAccept-__TAG__-windows-x64.exe` | Standalone `--onefile` executable with embedded version metadata |
           | **Linux x64 (X11)** | `AFKAccept-__TAG__-linux-x64.tar.gz` | Requires `xdotool`, `xprop`, and `mss`/`import`/`scrot` |
           | **macOS (Apple Silicon)** | `AFKAccept-__TAG__-macos-arm64.tar.gz` | Requires `cliclick` and Screen Recording + Accessibility permissions |
           | **Checksums** | `SHA256SUMS.txt` | Verify file integrity |
 
-          ### Highlights / Что внутри
-          - External, non-intrusive match auto-accept for **Counter-Strike 2** and **Dota 2** (more games coming).
-          - Built-in **28-language** OCR button verification (Windows OCR natively on Windows 10/11; optional Tesseract on Linux/macOS).
-          - Background taskbar flash peek (`HSHELL_FLASH` on Windows / X11 urgency hint on Linux): checks via OCR before accepting and returns to your previous window.
-          - Optional sound/log-only mode (no clicking) and auto-close after a match is found.
-          - Hotkeys: `F8` global pause/resume (Windows), `Q` (`Й`) stop inside the console window.
+          ### Windows SmartScreen / Antivirus Notice
+          Windows SmartScreen or Defender may show a warning because these binaries are **not signed with a paid Code Signing certificate** and are packaged with PyInstaller (plus use standard screen-capture and mouse-click APIs).
+          **All source code is 100% open in this repository** — you can inspect every file, check checksums in `SHA256SUMS.txt` / on VirusTotal, or simply run `python main.py` directly from source (no external dependencies on Windows).
+
+          ### Предупреждение Windows SmartScreen / антивируса
+          Windows может показать предупреждение, потому что готовые файлы **не подписаны платным сертификатом подписи кода**, собраны через PyInstaller и используют системные API захвата экрана и кликов.
+          **Весь исходный код полностью открыт в этом репозитории** — можно проверить любой файл вручную, сверить `SHA256SUMS.txt` / VirusTotal или запускать `python main.py` напрямую из исходников (на Windows не нужны сторонние библиотеки).
           EOF
           sed -i "s/__TAG__/${TAG}/g" release-notes.md
 
