@@ -1,0 +1,82 @@
+{
+  // Seconds between screen scans (0.10 - 5.0)
+  "scan_interval_sec": 0.35,
+
+  // Consecutive frames the button must stay visible before acting (1 - 10)
+  "confirm_frames": 2,
+
+  // Cooldown in seconds after accepting a match or notifying (1.0 - 60.0)
+  "accept_cooldown_sec": 6.0,
+
+  // Left mouse button hold duration in seconds during a click (0.01 - 0.50)
+  "click_hold_sec": 0.06,
+
+  // Delay in seconds after moving the cursor before clicking (0.0 - 0.50)
+  "pre_click_delay_sec": 0.05,
+
+  // Return the mouse cursor to its previous position after clicking
+  "restore_cursor": true,
+
+  // Play a short beep when a match is found/accepted
+  "sound_alert": true,
+
+  // Auto-click the Accept button; if false, only notify (sound/log)
+  "click_on_match": true,
+
+  // Close the program after the first match is found/accepted
+  "stop_after_accept": false,
+
+  // Briefly bring a minimized/unfocused game to front on Windows taskbar flash (HSHELL_FLASH),
+  // verify it is a real Accept popup (not chat/lobby), accept, and return to your previous window
+  "auto_focus_on_flash": true,
+
+  // Seconds to wait after clicking before checking if the button disappeared (0.4 - 10.0)
+  "verify_disappear_sec": 1.6,
+
+  // Maximum retry clicks on the same popup before cooldown (1 - 10)
+  "max_clicks_per_popup": 3,
+
+  // Verify button text via built-in Windows OCR to ignore shop/menu buttons
+  "verify_button_text": true,
+
+  // Allowed localized Accept button keywords for OCR matching
+  "accept_keywords": [
+    "ПРИНЯТЬ",
+    "ГОТОВ",
+    "ACCEPT",
+    "READY",
+    "ПРИЙНЯТИ",
+    "ПРИЕМИ",
+    "ПРИЕМАНЕ",
+    "接受",
+    "수락",
+    "受諾",
+    "承諾",
+    "承認",
+    "受け入れる",
+    "ยอมรับ",
+    "CHẤP NHẬN",
+    "ANNEHMEN",
+    "AKZEPTIEREN",
+    "ACCEPTER",
+    "ACEPTAR",
+    "ACEITAR",
+    "ACCETTA",
+    "ACCEPTEREN",
+    "AKCEPTUJ",
+    "ZAAKCEPTUJ",
+    "KABUL",
+    "PŘIJMOUT",
+    "ACCEPTERA",
+    "HYVÄKSY",
+    "GODTA",
+    "ΑΠΟΔΟΧΗ",
+    "ELFOGAD",
+    "ACCEPTĂ",
+    "TERIMA",
+    "SIAP"
+  ],
+
+  // Optional per-game GameProfile overrides keyed by game profile key (e.g. "cs2", "dota2")
+  "profile_overrides": {}
+}

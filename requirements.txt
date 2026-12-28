@@ -1,0 +1,5 @@
+# Windows has ZERO mandatory runtime dependencies (pure stdlib + Win32 ctypes).
+# Optional Linux fast screen capture:
+# mss>=9.0
+# Optional dev tool for building a standalone executable:
+# pyinstaller>=6.0
